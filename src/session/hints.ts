@@ -1,18 +1,28 @@
-import { hintFor } from '../lessons/hint';
+import { hintFor, type HintLevel } from '../lessons/hint';
 import type { LessonId } from '../lessons/layout';
 import type { Drive } from './drive';
 
 const CRASHES_BEFORE_OFFERING = 2;
 
-/** Gives one hint when she asks, and points at the button when she keeps touching things. */
+/** Says a little more each time she asks, and points at the button when she keeps touching things. */
 export class Hints {
   text = '';
+  private level: HintLevel | 0 = 0;
   private isWaiting = false;
   private wasMoving = false;
   private crashes = 0;
   private lastMistake: Drive['mistake'] = null;
 
-  constructor(private readonly id: LessonId) {}
+  /** Only Practice goes as far as telling her the move. */
+  constructor(
+    private readonly id: LessonId,
+    private readonly lastLevel: HintLevel,
+    private readonly hasLines: boolean,
+  ) {}
+
+  get hasMore() {
+    return this.level < this.lastLevel;
+  }
 
   get isOffered() {
     return this.crashes >= CRASHES_BEFORE_OFFERING;
@@ -25,9 +35,14 @@ export class Hints {
   }
 
   clear() {
-    this.text = '';
+    this.forget();
     this.isWaiting = false;
     this.wasMoving = false;
+  }
+
+  private forget() {
+    this.text = '';
+    this.level = 0;
   }
 
   update({ car, layout, mistake, complete }: Drive) {
@@ -40,9 +55,10 @@ export class Hints {
     }
     const hasStopped = this.wasMoving && car.speed === 0;
     this.wasMoving = car.speed > 0;
-    if (hasStopped) this.text = '';
+    if (hasStopped) this.forget();
     if (this.isWaiting && car.speed === 0) {
-      this.text = hintFor(this.id, layout, car);
+      if (this.hasMore) this.level = (this.level + 1) as HintLevel;
+      this.text = hintFor(this.id, layout, car, this.level as HintLevel, this.hasLines);
       this.isWaiting = false;
     }
   }

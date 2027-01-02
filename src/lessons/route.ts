@@ -73,6 +73,12 @@ const TEMPLATES: Record<Exclude<LessonId, 5 | 7 | 10 | 11>, Template> = {
   8: { firstGears: ['D', 'R'], gear: 'R', wheels: [1], closeEnough: 0.06 },
   9: { firstGears: ['D', 'R'], gear: 'D', wheels: [1], closeEnough: 0.06 },
   12: { firstGears: ['D', 'R'], gear: 'R', wheels: [1], closeEnough: 0.06 },
+  13: {
+    firstGears: ['D', 'R'],
+    gear: 'R',
+    wheels: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+    closeEnough: 0.06,
+  },
 };
 const INTO_LANE: Template = {
   firstGears: ['D', 'R'],

@@ -26,7 +26,7 @@ function lessonSign(
   const sign = el(
     'button',
     { type: 'button', class: `sign ${progress.stateOf(lesson.id, view)}` },
-    el('span', { class: 'sign-number' }, String(lesson.id)),
+    el('span', { class: 'sign-number' }, lesson.isDrill ? '↺' : String(lesson.id)),
     el('span', { class: 'sign-name' }, lesson.name),
     el('span', { class: 'sign-state' }, locked ? 'Locked' : stateText(progress, lesson.id, view)),
   );
@@ -70,7 +70,21 @@ export function showMenu(
         { class: 'signs' },
         ...signs(
           'top',
-          LESSONS.filter((lesson) => !lesson.isHard),
+          LESSONS.filter((lesson) => !lesson.isHard && !lesson.isDrill),
+        ),
+      ),
+      el(
+        'section',
+        { class: 'section' },
+        el('h2', {}, 'Steering practice'),
+        el('p', {}, 'A new turn every time'),
+        el(
+          'div',
+          { class: 'signs' },
+          ...signs(
+            'top',
+            LESSONS.filter((lesson) => lesson.isDrill),
+          ),
         ),
       ),
       el(

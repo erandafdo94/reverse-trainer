@@ -34,6 +34,8 @@ const STAGE_NAMES: Record<Stage, string> = {
   unguided: 'On my own',
 };
 const PATH_METRES = 5;
+/** Longer while she stands still, so she can set the wheel by where the lines end. */
+const AIMING_METRES = 8;
 const hasKeys = window.matchMedia('(hover: hover) and (pointer: fine)');
 const INTRO_TEXT: Record<IntroStep, { keys: string; touch: string }> = {
   forward: { keys: 'Hold ↑ to go', touch: 'Hold Forward to go' },
@@ -120,7 +122,6 @@ export class PlayScreen {
 
     if (place === 'yard') this.intro = new Intro();
     else {
-      this.hints = new Hints(place.id);
       if (place.view === 'seat') this.buildSeat();
       this.startStage(progress.firstUnfinishedStage(place.id, place.view));
     }
@@ -174,7 +175,8 @@ export class PlayScreen {
     this.lookingBack = false;
     this.hasDriven = false;
     this.controls.release();
-    this.hints?.clear();
+    const isOwn = stage === 'unguided';
+    this.hints = new Hints(id, isOwn ? 2 : 3, view === 'top' && !isOwn);
     this.shownRoute = [];
     if (stage === 'demo') {
       const { layout } = this.drive;
@@ -238,6 +240,7 @@ export class PlayScreen {
     }
     this.intro?.update(this.drive.car);
     this.hints?.update(this.drive);
+    if (this.run && this.hints?.text) this.run.hinted = true;
     this.hasDriven ||= this.drive.car.speed > 0;
   }
 
@@ -257,7 +260,13 @@ export class PlayScreen {
           route: peeking ? [] : this.shownRoute,
           ahead:
             helped && !mistake && !drive.complete
-              ? lookAhead(car.pose, car.wheel, car.gear, drive.layout.obstacles, PATH_METRES)
+              ? lookAhead(
+                  car.pose,
+                  car.wheel,
+                  car.gear,
+                  drive.layout.obstacles,
+                  car.speed === 0 ? AIMING_METRES : PATH_METRES,
+                )
               : null,
           showSides: helped && !mistake,
           braking: car.speed === 0,
@@ -281,7 +290,10 @@ export class PlayScreen {
 
     this.controls.show(car);
     this.controls.setEnabled(!mistake && !drive.complete && !this.pilot);
-    this.hintButton.disabled = mistake !== null || drive.complete || this.pilot !== null;
+    this.hintButton.disabled =
+      mistake !== null || drive.complete || this.pilot !== null || !this.hints?.hasMore;
+    const hintLabel = this.hints?.text && this.hints.hasMore ? 'More' : 'Hint';
+    if (this.hintButton.textContent !== hintLabel) this.hintButton.textContent = hintLabel;
     this.hintButton.classList.toggle('offered', this.hints?.isOffered ?? false);
     this.message.classList.toggle('long', run !== null);
     this.lookBack.textContent = this.lookingBack ? 'Look forward' : 'Look back';
@@ -310,7 +322,10 @@ export class PlayScreen {
     if (!run) return INTRO_TEXT[this.intro?.step ?? 'done'][hasKeys.matches ? 'keys' : 'touch'];
     if (run.stage === 'demo') return lessonById(run.id).idea;
     if (this.hints?.text) return this.hints.text;
-    if (!this.hasDriven) return lessonById(run.id).goal;
+    if (!this.hasDriven) {
+      const { goal } = lessonById(run.id);
+      return run.stage === 'unguided' ? `${goal}. A run with hints doesn't count.` : goal;
+    }
     const parked = drive.car.speed === 0 ? finishState(drive.car.pose, drive.layout) : 'not there';
     if (parked === 'wrong way round')
       return run.id === 9 ? 'This one is front end first' : 'This one is back end first';
@@ -391,7 +406,9 @@ export class PlayScreen {
     if (!run.clean) {
       this.openSheet(
         run.drive,
-        'You made it. Now try it without touching anything.',
+        run.drive.touched
+          ? 'You made it. Now try it without touching anything.'
+          : 'You made it. Now try it without hints.',
         start('Try again', 'unguided', true),
       );
       return;
@@ -406,7 +423,7 @@ export class PlayScreen {
       return;
     }
     const next = LESSONS.find(
-      (lesson) => lesson.id > run.id && (run.view === 'top' || lesson.fromSeat),
+      (lesson) => lesson.id > run.id && !lesson.isDrill && (run.view === 'top' || lesson.fromSeat),
     );
     this.openSheet(
       run.drive,

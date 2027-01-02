@@ -1,7 +1,7 @@
-import type { Gear, Pose } from '../sim/car';
+import { travel, type Gear, type Pose } from '../sim/car';
 import type { Obstacle, Rect } from '../sim/collision';
 
-export type LessonId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type LessonId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 
 interface Facing {
   heading: number;
@@ -26,6 +26,9 @@ const degrees = (value: number) => (value * Math.PI) / 180;
 const LOOSE = degrees(45);
 const THICK = 0.4;
 
+/** Between the tight size and the roomy one. Room goes from 0 to 1. */
+const mix = (tight: number, roomy: number, room: number) => tight + (roomy - tight) * room;
+
 const wall = (x: number, y: number, width: number, height: number): Obstacle => ({
   kind: 'wall',
   x,
@@ -42,8 +45,8 @@ const cone = (x: number, y: number): Obstacle => ({
   height: 0.3,
 });
 
-function turningForward(guided: boolean): Layout {
-  const lane = guided ? 4.5 : 4;
+function turningForward(room: number): Layout {
+  const lane = mix(4, 4.5, room);
   const right = 8 + lane;
   const top = lane + 9;
   return {
@@ -63,8 +66,8 @@ function turningForward(guided: boolean): Layout {
   };
 }
 
-function reversingStraight(guided: boolean): Layout {
-  const half = (guided ? 3 : 2.6) / 2;
+function reversingStraight(room: number): Layout {
+  const half = mix(2.6, 3, room) / 2;
   return {
     obstacles: [
       wall(-15, half, 22, THICK),
@@ -81,8 +84,8 @@ function reversingStraight(guided: boolean): Layout {
   };
 }
 
-function reversingWithTurn(guided: boolean): Layout {
-  const lane = guided ? 4.5 : 4;
+function reversingWithTurn(room: number): Layout {
+  const lane = mix(4, 4.5, room);
   const front = 10.5;
   const top = lane + 9;
   return {
@@ -136,8 +139,8 @@ function frontSwing(): Layout {
   };
 }
 
-function smallGapTurn(guided: boolean): Layout {
-  const road = guided ? 8 : 7;
+function smallGapTurn(room: number): Layout {
+  const road = mix(7, 8, room);
   return {
     obstacles: [
       wall(-14, road, 31, THICK),
@@ -155,8 +158,8 @@ function smallGapTurn(guided: boolean): Layout {
 }
 
 /** The same bay, entered forward from the far side of the lane. */
-function noseFirst(guided: boolean): Layout {
-  const layout = reverseIntoBay(guided);
+function noseFirst(room: number): Layout {
+  const layout = reverseIntoBay(room);
   return {
     ...layout,
     start: { x: -9, y: 1.5, heading: 0 },
@@ -165,9 +168,9 @@ function noseFirst(guided: boolean): Layout {
   };
 }
 
-function reverseIntoBay(guided: boolean): Layout {
-  const bay = guided ? 3 : 2.6;
-  const lane = guided ? 7 : 6;
+function reverseIntoBay(room: number): Layout {
+  const bay = mix(2.6, 3, room);
+  const lane = mix(6, 7, room);
   const depth = 5;
   const rowEnd = 1.5 * bay;
   const parked = (centre: number): Obstacle => ({
@@ -198,10 +201,10 @@ function reverseIntoBay(guided: boolean): Layout {
   };
 }
 
-function parallelParking(guided: boolean): Layout {
-  const gap = guided ? 7 : 6.2;
-  const strip = guided ? 2.4 : 2.2;
-  const road = guided ? 6.5 : 6;
+function parallelParking(room: number): Layout {
+  const gap = mix(6.2, 7, room);
+  const strip = mix(2.2, 2.4, room);
+  const road = mix(6, 6.5, room);
   const slot = 5.4;
   const kerb = road + strip;
   const parked = (x: number): Obstacle => ({
@@ -231,11 +234,11 @@ function parallelParking(guided: boolean): Layout {
 }
 
 /** Already parked by the kerb, with the way out ahead on the road. */
-function leavingTightSpace(guided: boolean): Layout {
-  const { gap, strip, road } = guided
-    ? { gap: 6.8, strip: 2.4, road: 6.5 }
-    : { gap: 6, strip: 2.2, road: 6 };
-  const layout = parallelParking(guided);
+function leavingTightSpace(room: number): Layout {
+  const gap = mix(6, 6.8, room);
+  const strip = mix(2.2, 2.4, room);
+  const road = mix(6, 6.5, room);
+  const layout = parallelParking(room);
   const cars = layout.obstacles.filter(({ kind }) => kind === 'car');
   const ahead = cars.filter(({ x }) => x > 0);
   const nearest = Math.min(...ahead.map(({ x }) => x));
@@ -252,9 +255,9 @@ function leavingTightSpace(guided: boolean): Layout {
 }
 
 /** Two lanes side by side, joined by an open middle. The car backs from one into the other. */
-function reversingSBend(guided: boolean): Layout {
-  const lane = guided ? 3.8 : 3.6;
-  const middle = guided ? 9.6 : 9.2;
+function reversingSBend(room: number): Layout {
+  const lane = mix(3.6, 3.8, room);
+  const middle = mix(9.2, 9.6, room);
   const shift = 3.6;
   const right = 9;
   const left = -middle - 9;
@@ -341,11 +344,30 @@ function carPark({ bay, lane, pillars }: CarParkSize): Layout {
   };
 }
 
-const busyCarPark = (guided: boolean) =>
-  carPark({ bay: guided ? 3 : 2.6, lane: guided ? 7 : 6, pillars: false });
+const busyCarPark = (room: number) =>
+  carPark({ bay: mix(2.6, 3, room), lane: mix(6, 7, room), pillars: false });
 
-const tightCarPark = (guided: boolean) =>
-  carPark({ bay: guided ? 2.7 : 2.5, lane: guided ? 6 : 5.6, pillars: true });
+const tightCarPark = (room: number) =>
+  carPark({ bay: mix(2.5, 2.7, room), lane: mix(5.6, 6, room), pillars: true });
+
+/** An open space where one amount of wheel, held still, leads from the start to the green box. */
+export function oneTurn(wheel: number, distance: number): Layout {
+  const parked: Pose = { x: 0, y: 0, heading: 0 };
+  return {
+    obstacles: [
+      wall(-4, -8, 16, THICK),
+      wall(-4, 8, 16, THICK),
+      wall(-4 - THICK, -8, THICK, 16 + THICK),
+      wall(12, -8, THICK, 16 + THICK),
+    ],
+    start: travel(parked, wheel, distance),
+    startGear: 'R',
+    finish: { x: -1.45, y: -1.5, width: 5.5, height: 3 },
+    facing: { heading: 0, tolerance: degrees(8) },
+    view: { x: -4, y: -8, width: 16, height: 16 + THICK },
+    paint: [],
+  };
+}
 
 const flipRect = <T extends Rect>(rect: T): T => ({ ...rect, y: -rect.y - rect.height });
 
@@ -367,7 +389,7 @@ export function mirror(layout: Layout): Layout {
   };
 }
 
-const BUILDERS: Record<LessonId, (guided: boolean) => Layout> = {
+const BUILDERS: Record<LessonId, (room: number) => Layout> = {
   1: turningForward,
   2: reversingStraight,
   3: reversingWithTurn,
@@ -380,10 +402,16 @@ const BUILDERS: Record<LessonId, (guided: boolean) => Layout> = {
   10: leavingTightSpace,
   11: reversingSBend,
   12: tightCarPark,
+  13: () => oneTurn(0.5, 6),
 };
 
+/** Practice has all the room there is, "On my own" the least. */
 export function buildLayout(id: LessonId, guided: boolean, mirrored = false): Layout {
-  const layout = BUILDERS[id](guided);
+  return buildWithRoom(id, guided ? 1 : 0, mirrored);
+}
+
+export function buildWithRoom(id: LessonId, room: number, mirrored: boolean): Layout {
+  const layout = BUILDERS[id](room);
   return mirrored ? mirror(layout) : layout;
 }
 

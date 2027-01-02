@@ -75,6 +75,16 @@ These rules replace anything above or in the slice files that disagrees:
 
 All six also have a driver's seat version. The driver's seat opens after lessons 1 to 6, so new lessons never lock it again.
 
+## Changes so she can't pass from memory
+
+She was memorising the hints and repeating the moves. These rules replace anything above or in the slice files that disagrees:
+
+- **New place each try:** the start and the sizes change a little every time, and every version is checked to be possible. "Watch" always shows the same one. Practice can be mirrored too, once it has been finished once.
+- **Hints in steps:** first a question, then how much to turn or what to look for, then the move. "On my own" stops at the second step.
+- **Clean runs:** a run with a hint doesn't count. Lessons already passed stay passed.
+- **Aiming:** in Practice the blue lines are longer while the car stands still, so she can set the wheel before she moves.
+- **Steering practice (lesson 13):** an open space where one amount of wheel, held still, leads into the green box. The amount is different every time.
+
 ## Out of scope
 
 Clutch and gears, traffic, road rules, hills, scores, timers, "game over", accounts, a server, sound, a car picker, other languages.

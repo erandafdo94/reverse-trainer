@@ -3,6 +3,8 @@ import type { LessonId } from './layout';
 export interface Lesson {
   id: LessonId;
   isHard?: boolean;
+  /** Steering practice to come back to, outside the order of the lessons. */
+  isDrill?: boolean;
   name: string;
   /** What to do, shown until she starts driving. */
   goal: string;
@@ -97,6 +99,14 @@ export const LESSONS: readonly Lesson[] = [
     goal: 'Drive in, then reverse into the bay between the pillars',
     idea: 'With less room, where you stop before reversing matters most.',
     fromSeat: true,
+  },
+  {
+    id: 13,
+    isDrill: true,
+    name: 'How much to turn',
+    goal: 'Set the wheel once, then reverse into the green box',
+    idea: 'A big change of direction needs a big turn of the wheel, and a small change needs a small one.',
+    fromSeat: false,
   },
 ];
 

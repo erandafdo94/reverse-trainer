@@ -54,7 +54,7 @@ const LIGHTS = { head: '#fffbe0', tail: '#a3161c', brake: '#ff2d2d', reverse: '#
 const DRIVER = { seat: '#2b3640', shirt: '#2f6fd0', skin: '#f0c29a', hair: '#3a2417' };
 const CLOSE_UP = { width: 12, height: 12.5 };
 /** Metres the picture shifts towards where the car is going. */
-const LOOK_AHEAD = { D: 1.8, R: -1.1 };
+const LOOK_AHEAD = { D: 1.8, R: -2.2 };
 const SLAB_METRES = 2;
 const OVERVIEW_MS = 1100;
 const CAMERA_SPEED = 4;

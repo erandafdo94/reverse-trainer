@@ -1,4 +1,5 @@
 import { buildLayout, type LessonId } from '../lessons/layout';
+import { varyLayout } from '../lessons/variation';
 import { Drive } from './drive';
 import type { Progress, Stage, View } from './progress';
 
@@ -6,6 +7,7 @@ import type { Progress, Stage, View } from './progress';
 export class Run {
   readonly drive: Drive;
   peeking = false;
+  hinted = false;
   private recorded = false;
 
   constructor(
@@ -13,9 +15,19 @@ export class Run {
     readonly view: View,
     readonly stage: Stage,
     private readonly progress: Progress,
+    random: () => number = Math.random,
   ) {
-    const mirrored = stage === 'unguided' && progress.isMirrored(id, view);
-    this.drive = new Drive(buildLayout(id, stage !== 'unguided', mirrored));
+    this.drive = new Drive(
+      stage === 'demo'
+        ? buildLayout(id, true)
+        : varyLayout(id, stage === 'guided', this.isMirrored(random), random),
+    );
+  }
+
+  /** The first practice looks like the demo. After that either side can come up. */
+  private isMirrored(random: () => number) {
+    if (this.stage === 'unguided') return this.progress.isMirrored(this.id, this.view);
+    return this.progress.of(this.id, this.view).guidedDone && random() < 0.5;
   }
 
   /** Peeking stops the car first and keeps it still. */
@@ -33,7 +45,7 @@ export class Run {
   }
 
   get clean() {
-    return this.drive.complete && !this.drive.touched;
+    return this.drive.complete && !this.drive.touched && !this.hinted;
   }
 
   /** Call when the try may have ended. Counts it once. */

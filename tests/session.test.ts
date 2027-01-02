@@ -15,6 +15,8 @@ const GAS = { gas: true, brake: false };
 const COAST = { gas: false, brake: false };
 const BRAKE = { gas: false, brake: true };
 
+const steady = () => 0.5;
+
 const newProgress = (storage = memoryStorage()) => new Progress(() => storage);
 
 function hold(drive: Drive, pedals: typeof GAS, seconds: number) {
@@ -150,7 +152,7 @@ describe('rewinding', () => {
 
   it('finishes the try but never adds a clean run', () => {
     const progress = newProgress();
-    const run = new Run(1, 'top', 'unguided', progress);
+    const run = new Run(1, 'top', 'unguided', progress, steady);
     hold(run.drive, GAS, 12);
     while (run.drive.canRewind) run.drive.rewind();
     finish(run);
@@ -177,19 +179,28 @@ describe('finishing', () => {
 });
 
 describe('passing a lesson', () => {
+  it('does not count a run with a hint', () => {
+    const progress = newProgress();
+    const run = new Run(1, 'top', 'unguided', progress, steady);
+    run.hinted = true;
+    finish(run);
+    expect(run.drive.complete).toBe(true);
+    expect(progress.of(1, 'top').cleanRuns).toBe(0);
+  });
+
   it('takes two clean runs, one on each side', () => {
     const progress = newProgress();
-    const first = finish(new Run(1, 'top', 'unguided', progress));
+    const first = finish(new Run(1, 'top', 'unguided', progress, steady));
     expect(progress.stateOf(1, 'top')).toBe('started');
-    const second = finish(new Run(1, 'top', 'unguided', progress));
+    const second = finish(new Run(1, 'top', 'unguided', progress, steady));
     expect(second.drive.layout.start.y).toBe(-first.drive.layout.start.y);
     expect(progress.stateOf(1, 'top')).toBe('passed');
   });
 
   it('keeps earlier clean runs after a bad try', () => {
     const progress = newProgress();
-    finish(new Run(1, 'top', 'unguided', progress));
-    const bad = new Run(1, 'top', 'unguided', progress);
+    finish(new Run(1, 'top', 'unguided', progress, steady));
+    const bad = new Run(1, 'top', 'unguided', progress, steady);
     hold(bad.drive, GAS, 12);
     bad.record();
     expect(progress.of(1, 'top').cleanRuns).toBe(1);
@@ -197,7 +208,7 @@ describe('passing a lesson', () => {
 
   it('counts a finished try once', () => {
     const progress = newProgress();
-    finish(new Run(1, 'top', 'unguided', progress)).record();
+    finish(new Run(1, 'top', 'unguided', progress, steady)).record();
     expect(progress.of(1, 'top').cleanRuns).toBe(1);
   });
 
@@ -227,7 +238,7 @@ describe('saved progress', () => {
     const progress = new Progress(() => {
       throw new Error('blocked');
     });
-    finish(new Run(1, 'top', 'unguided', progress));
+    finish(new Run(1, 'top', 'unguided', progress, steady));
     expect(progress.saves).toBe(false);
     expect(progress.of(1, 'top').cleanRuns).toBe(1);
   });
@@ -281,8 +292,8 @@ describe("driver's seat", () => {
   });
 
   it('moves the car exactly like the view from above', () => {
-    const top = finish(new Run(6, 'top', 'unguided', newProgress()));
-    const seat = finish(new Run(6, 'seat', 'unguided', newProgress()));
+    const top = finish(new Run(6, 'top', 'unguided', newProgress(), steady));
+    const seat = finish(new Run(6, 'seat', 'unguided', newProgress(), steady));
     expect(seat.drive.car).toEqual(top.drive.car);
   });
 });

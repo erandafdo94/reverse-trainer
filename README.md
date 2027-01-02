@@ -9,6 +9,9 @@ A little browser game I made to help my wife learn to drive. Mostly reversing, b
 ## What's in it
 
 - **12 lessons:** turning, reversing, bay parking, parallel parking, car parks and a few nasty tight ones.
+- **Steering practice:** a new turn every time, to get a feel for how much to turn the wheel.
+- **Never the same twice:** the start and the gaps change a little on every try, so you can't just memorise the moves.
+- **Hints ask first:** a question, then a clue. Only Practice tells you the move, and a run with hints doesn't count as a pass.
 - **Left is always left:** the car's nose always points up the screen, so you never have to flip directions in your head.
 - **Blue lines** show where the car will go, and a **red dot** shows what you're about to hit.
 - **Crashing is free:** it tells you what went wrong and rewinds a few seconds.

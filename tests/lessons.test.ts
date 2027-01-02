@@ -6,7 +6,7 @@ import { Drive } from '../src/session/drive';
 import { demoPlaybackRate, driveMoves } from '../src/session/demo';
 import { driveRoute } from './helpers';
 
-const IDS: LessonId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const IDS: LessonId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const EVERY_LAYOUT = IDS.flatMap((id) =>
   [true, false].flatMap((guided) => [false, true].map((mirrored) => ({ id, guided, mirrored }))),
 );

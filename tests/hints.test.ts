@@ -13,7 +13,7 @@ const go = (drive: Drive, hints: Hints, direction: number, seconds: number) => {
 };
 
 // In the small gap, driving on past "close to the wall" does touch it.
-const CASES = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as LessonId[]).flatMap((id) =>
+const CASES = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as LessonId[]).flatMap((id) =>
   [true, false].flatMap((guided) =>
     (id === 5 ? [0.9, 0.95, 1] : [0.95, 1, 1.05]).map((judgement) => ({ id, guided, judgement })),
   ),
@@ -52,6 +52,24 @@ describe('hints', () => {
     );
   });
 
+  it('ask first, then say how much to turn, and only tell the move in Practice', () => {
+    const drive = new Drive(buildLayout(13, true));
+    const texts = (hints: Hints) =>
+      [1, 2, 3].map(() => {
+        hints.ask();
+        hints.update(drive);
+        return hints.text;
+      });
+    const practice = texts(new Hints(13, 3, true));
+    expect(practice[0]).toContain('Which way');
+    expect(practice[1]).toContain('medium turn');
+    expect(practice[1]).toContain('blue lines');
+    expect(practice[2]).toMatch(/^Turn the wheel about half way left, then go back/);
+    const own = texts(new Hints(13, 2, false));
+    expect(own[1]).toBe('It needs a medium turn of the wheel.');
+    expect(own[2]).toBe(own[1]);
+  });
+
   it('suggest making room when there is no simple way', () => {
     const { layout, car } = new Drive(buildLayout(6, true));
     const pose = { x: -12, y: 3.5, heading: Math.PI / 2 };
@@ -60,7 +78,7 @@ describe('hints', () => {
 
   it('appear only when asked for, once the car has stopped, and go after the next move', () => {
     const drive = new Drive(buildLayout(1, true));
-    const hints = new Hints(1);
+    const hints = new Hints(1, 3, true);
     go(drive, hints, 1, 1);
     expect(hints.text).toBe('');
     hints.ask();
@@ -75,7 +93,7 @@ describe('hints', () => {
   });
 
   it('are offered after two touches, until she asks', () => {
-    const hints = new Hints(1);
+    const hints = new Hints(1, 3, true);
     const drive = new Drive(buildLayout(1, true));
     go(drive, hints, 1, 15);
     expect(hints.isOffered).toBe(false);
